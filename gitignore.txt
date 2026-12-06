@@ -1,0 +1,4 @@
+# Rename this file to .gitignore after cloning.
+node_modules/
+.DS_Store
+*.log

@@ -1,0 +1,16 @@
+{
+  "name": "fluxfield",
+  "version": "1.0.0",
+  "description": "Interactive generative flow-field art engine — neon particles, zero dependencies.",
+  "type": "module",
+  "main": "flux.js",
+  "exports": { ".": "./flux.js", "./presets": "./presets.js" },
+  "scripts": {
+    "test": "node tests/smoke.mjs",
+    "demo": "npx serve examples -l 3000"
+  },
+  "keywords": ["generative-art", "flow-field", "particles", "canvas", "creative-coding", "wallpaper", "zero-dependency"],
+  "author": "Aaron Richards <https://x.com/AaronRicha54778>",
+  "license": "MIT",
+  "engines": { "node": ">=18" }
+}

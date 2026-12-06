@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Fluxfield Playground</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #05060a; color: #f4f4f5; font: 14px/1.5 -apple-system, Inter, Segoe UI, sans-serif; overflow: hidden; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: crosshair; }
+  .hud { position: fixed; left: 12px; bottom: 12px; right: 12px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;
+    background: rgba(10,10,14,.72); backdrop-filter: blur(14px); border: 1px solid #2a2d33; border-radius: 14px; padding: 10px 12px; }
+  .hud button, .hud select { background: #1b1d22; color: #fff; border: 1px solid #34373e; border-radius: 9px; padding: 7px 12px; font-size: 13px; cursor: pointer; }
+  .hud button.primary { background: #fff; color: #000; font-weight: 700; border: 0; }
+  .hud label { font-size: 11px; color: #9aa0a8; text-transform: uppercase; letter-spacing: .06em; }
+  .hud input[type=range] { width: 90px; accent-color: #fff; }
+  .brand { position: fixed; top: 14px; left: 16px; background: rgba(10,10,14,.72); border: 1px solid #2a2d33; border-radius: 12px; padding: 8px 14px; backdrop-filter: blur(14px); }
+  .brand b { font-size: 15px; } .brand span { color: #9aa0a8; font-size: 12px; }
+  #fps { position: fixed; top: 14px; right: 16px; font-size: 12px; color: #9aa0a8; background: rgba(10,10,14,.72); padding: 8px 12px; border-radius: 10px; border: 1px solid #2a2d33; }
+</style>
+</head>
+<body>
+<canvas id="art"></canvas>
+<div class="brand"><b>🌌 Fluxfield</b> <span>— move to stir · click for burst</span></div>
+<div id="fps">— fps</div>
+<div class="hud">
+  <select id="preset"></select>
+  <label>particles <input id="count" type="range" min="150" max="1600" step="50" value="700" /></label>
+  <label>speed <input id="speed" type="range" min="0.2" max="2.5" step="0.1" value="1" /></label>
+  <label>trail <input id="trail" type="range" min="0.03" max="0.2" step="0.01" value="0.08" /></label>
+  <button id="shuffle">Shuffle ⟳</button>
+  <button id="pause">Pause</button>
+  <button id="save" class="primary">Export PNG ⬇</button>
+</div>
+<script type="module">
+  import { createFluxField } from "../flux.js";
+  import { PRESETS } from "../presets.js";
+  const canvas = document.querySelector("#art");
+  const sel = document.querySelector("#preset");
+  PRESETS.forEach((p, i) => { const o = document.createElement("option"); o.value = i; o.textContent = p.name; sel.appendChild(o); });
+  // restore from hash: #p=2&count=900&speed=1.2&trail=0.07
+  const q = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+  const start = PRESETS[+q.p || 0] || PRESETS[0];
+  if (q.count) document.querySelector("#count").value = q.count;
+  if (q.speed) document.querySelector("#speed").value = q.speed;
+  if (q.trail) document.querySelector("#trail").value = q.trail;
+  sel.value = String(PRESETS.indexOf(start));
+  const fx = createFluxField(canvas, {
+    ...start,
+    count: +document.querySelector("#count").value,
+    speed: +document.querySelector("#speed").value,
+    trail: +document.querySelector("#trail").value,
+  });
+  fx.onFps((v) => document.querySelector("#fps").textContent = v + " fps");
+  const sync = () => location.hash = new URLSearchParams({ p: sel.value, count: document.querySelector("#count").value, speed: document.querySelector("#speed").value, trail: document.querySelector("#trail").value }).toString();
+  sel.onchange = () => { fx.applyPreset(PRESETS[+sel.value]); sync(); };
+  for (const id of ["count", "speed", "trail"]) document.querySelector("#" + id).oninput = (e) => { fx.setOptions({ [id]: +e.target.value }); sync(); };
+  document.querySelector("#shuffle").onclick = () => fx.shuffle();
+  const pb = document.querySelector("#pause");
+  pb.onclick = () => { fx.paused ? fx.play() : fx.pause(); pb.textContent = fx.paused ? "Play" : "Pause"; };
+  if (fx.paused) pb.textContent = "Play"; // e.g. prefers-reduced-motion starts paused
+  document.querySelector("#save").onclick = () => fx.exportPNG(`fluxfield-${PRESETS[+sel.value].name.toLowerCase()}.png`);
+  addEventListener("keydown", (e) => {
+    if (e.key === " ") { e.preventDefault(); pb.click(); }
+    if (e.key === "s") document.querySelector("#save").click();
+  });
+</script>
+</body>
+</html>
